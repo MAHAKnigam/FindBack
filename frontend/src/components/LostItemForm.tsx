@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import LocationPicker, { type Coordinates } from "./LocationPicker";
+import { confirmNoDuplicateReport } from "../lib/duplicateCheck";
 
 type Category = { id: string; name: string };
 
@@ -29,6 +30,12 @@ export default function LostItemForm({ userId, onBack }: { userId: string; onBac
     setMessage("");
 
     try {
+      const continueWithSubmission = await confirmNoDuplicateReport({ reportType: "lost", categoryId, title, area });
+      if (!continueWithSubmission) {
+        setMessage("Please review the similar reports before submitting.");
+        return;
+      }
+
       const { data: location, error: locationError } = await supabase
         .from("locations")
         .insert({ area_name: area.trim(), latitude: coordinates?.latitude ?? null, longitude: coordinates?.longitude ?? null })
