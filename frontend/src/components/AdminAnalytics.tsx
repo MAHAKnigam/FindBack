@@ -23,11 +23,22 @@ export default function AdminAnalytics() {
   const [data, setData] = useState<Analytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
 
   const loadAnalytics = useCallback(async () => {
     setLoading(true);
     setError("");
-    const { data: result, error: resultError } = await supabase.rpc("get_admin_analytics");
+    if (fromDate && toDate && fromDate > toDate) {
+      setError("Start date must be on or before end date.");
+      setData(null);
+      setLoading(false);
+      return;
+    }
+    const { data: result, error: resultError } = await supabase.rpc("get_admin_analytics_filtered", {
+      p_from_date: fromDate || null,
+      p_to_date: toDate || null,
+    });
     if (resultError) {
       setError(resultError.message);
       setData(null);
@@ -43,7 +54,7 @@ export default function AdminAnalytics() {
       } : null);
     }
     setLoading(false);
-  }, []);
+  }, [fromDate, toDate]);
 
   useEffect(() => { void loadAnalytics(); }, [loadAnalytics]);
 
@@ -54,6 +65,8 @@ export default function AdminAnalytics() {
       ...metrics.map(metric => [metric.label, String(data[metric.key])]),
       ["Total reports", String(data.lost_reports + data.found_reports)],
       ["Indicative handover ratio (%)", data.lost_reports > 0 ? ((data.completed_handovers / data.lost_reports) * 100).toFixed(1) : "0.0"],
+      ["Report date range", `${fromDate || "Any"} to ${toDate || "Any"}`],
+      ["Note", "User, pending claim, moderation and completed handover counts are all-time totals."],
       ["Exported at", new Date().toISOString()],
     ];
     const csv = rows.map(row => row.map(value => `"${value.replace(/"/g, '""')}"`).join(",")).join("\r\n");
@@ -81,10 +94,20 @@ export default function AdminAnalytics() {
       <p className="mt-2 text-sm leading-6 text-slate-600">
         Live aggregate totals from the FindBack database. Only administrator accounts can retrieve these figures.
       </p>
+      <div className="mt-5 grid gap-3 rounded-2xl border border-slate-200 p-4 sm:grid-cols-2">
+        <label className="text-sm font-medium text-slate-700">From report date
+          <input type="date" value={fromDate} max={toDate || undefined} onChange={event => setFromDate(event.target.value)} className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2" />
+        </label>
+        <label className="text-sm font-medium text-slate-700">To report date
+          <input type="date" value={toDate} min={fromDate || undefined} onChange={event => setToDate(event.target.value)} className="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2" />
+        </label>
+        <p className="text-xs leading-5 text-slate-500 sm:col-span-2">The date range filters lost and found report counts by the date the item was lost or found. User, pending-work and completed-handover totals remain all-time.</p>
+      </div>
       <div className="mt-4 flex flex-wrap gap-3">
         <button onClick={() => void loadAnalytics()} disabled={loading} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-[#315c8b] disabled:opacity-50">
           {loading ? "Refreshing…" : "Refresh analytics"}
         </button>
+        <button onClick={() => { setFromDate(""); setToDate(""); }} disabled={loading || (!fromDate && !toDate)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50">Clear dates</button>
         <button onClick={exportCsv} disabled={loading || !data || Boolean(error)} className="rounded-xl bg-[#173b68] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
           Export CSV
         </button>
@@ -133,7 +156,7 @@ export default function AdminAnalytics() {
         <p className="mt-5 rounded-xl bg-slate-50 p-5 text-sm text-slate-600">No analytics data was returned.</p>
       ) : null}
       <p className="mt-5 text-xs leading-5 text-slate-500">
-        Lost and found totals include reports in every status. These aggregate figures do not identify individual users.
+        Lost and found totals include reports in every status within the selected report-date range. These aggregate figures do not identify individual users.
       </p>
     </section>
   );
