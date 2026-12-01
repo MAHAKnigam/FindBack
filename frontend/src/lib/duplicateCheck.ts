@@ -10,7 +10,7 @@ type SimilarReport = {
 
 function words(value: string) {
   return new Set(
-    value.toLowerCase().replace(/[^a-z0-9\\s]/g, " ").split(/\\s+/).filter(word => word.length > 2),
+    value.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(word => word.length > 2),
   );
 }
 
@@ -48,9 +48,9 @@ export async function confirmNoDuplicateReport(input: {
 
   const details = candidates
     .map(({ report, sameArea }) => `• ${report.title} — ${report.locations?.area_name ?? "Area not specified"}${sameArea ? " (same area)" : ""}`)
-    .join("\\n");
+    .join("\n");
 
   return window.confirm(
-    `We found reports that may be duplicates:\\n\\n${details}\\n\\nPlease check them before continuing. Submit your report anyway?`,
+    `We found reports that may be duplicates:\n\n${details}\n\nPlease check them before continuing. Submit your report anyway?`,
   );
 }
