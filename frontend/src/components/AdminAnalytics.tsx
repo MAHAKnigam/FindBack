@@ -47,6 +47,27 @@ export default function AdminAnalytics() {
 
   useEffect(() => { void loadAnalytics(); }, [loadAnalytics]);
 
+  const exportCsv = () => {
+    if (!data) return;
+    const rows = [
+      ["Metric", "Value"],
+      ...metrics.map(metric => [metric.label, String(data[metric.key])]),
+      ["Total reports", String(data.lost_reports + data.found_reports)],
+      ["Indicative handover ratio (%)", data.lost_reports > 0 ? ((data.completed_handovers / data.lost_reports) * 100).toFixed(1) : "0.0"],
+      ["Exported at", new Date().toISOString()],
+    ];
+    const csv = rows.map(row => row.map(value => `"${value.replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `findback-analytics-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const reportTotal = data ? data.lost_reports + data.found_reports : 0;
   const maxReports = data ? Math.max(data.lost_reports, data.found_reports, 1) : 1;
   const handoverRate = data && data.lost_reports > 0
@@ -60,9 +81,14 @@ export default function AdminAnalytics() {
       <p className="mt-2 text-sm leading-6 text-slate-600">
         Live aggregate totals from the FindBack database. Only administrator accounts can retrieve these figures.
       </p>
-      <button onClick={() => void loadAnalytics()} disabled={loading} className="mt-4 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-[#315c8b] disabled:opacity-50">
-        {loading ? "Refreshing…" : "Refresh analytics"}
-      </button>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <button onClick={() => void loadAnalytics()} disabled={loading} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-[#315c8b] disabled:opacity-50">
+          {loading ? "Refreshing…" : "Refresh analytics"}
+        </button>
+        <button onClick={exportCsv} disabled={loading || !data || Boolean(error)} className="rounded-xl bg-[#173b68] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+          Export CSV
+        </button>
+      </div>
       {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
       {loading ? (
         <p className="py-10 text-sm text-slate-500">Loading analytics…</p>
