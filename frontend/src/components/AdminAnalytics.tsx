@@ -109,6 +109,19 @@ export default function AdminAnalytics() {
   const handoverRate = data && data.lost_reports > 0
     ? Math.min(100, (data.completed_handovers / data.lost_reports) * 100)
     : 0;
+  const comparisonRows = trendRows.slice().sort((a, b) => a.month_start.localeCompare(b.month_start));
+  const previousMonth = comparisonRows.length >= 2 ? comparisonRows[comparisonRows.length - 2] : null;
+  const latestMonth = comparisonRows.length >= 2 ? comparisonRows[comparisonRows.length - 1] : null;
+  const comparisonMetrics = previousMonth && latestMonth ? [
+    { label: "Lost reports", previous: previousMonth.lost_reports, current: latestMonth.lost_reports },
+    { label: "Found reports", previous: previousMonth.found_reports, current: latestMonth.found_reports },
+    { label: "Completed handovers", previous: previousMonth.completed_handovers, current: latestMonth.completed_handovers },
+  ] : [];
+  const formatChange = (previous: number, current: number) => {
+    if (previous === 0) return current === 0 ? "No change" : "New activity";
+    const change = ((current - previous) / previous) * 100;
+    return `${change > 0 ? "+" : ""}${change.toFixed(1)}%`;
+  };
 
   return (
     <section className="mx-auto mt-8 max-w-5xl rounded-3xl bg-white p-6 shadow-sm sm:p-8">
@@ -149,6 +162,34 @@ export default function AdminAnalytics() {
               </article>
             ))}
           </div>
+          <article className="mt-6 rounded-2xl border border-slate-200 p-5">
+            <h3 className="font-semibold text-slate-800">Month-over-month comparison</h3>
+            {previousMonth && latestMonth ? (
+              <>
+                <p className="mt-1 text-xs text-slate-500">
+                  {new Date(previousMonth.month_start + "T00:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" })} compared with {new Date(latestMonth.month_start + "T00:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" })}.
+                </p>
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  {comparisonMetrics.map(metric => {
+                    const difference = metric.current - metric.previous;
+                    const isUp = difference > 0;
+                    const isDown = difference < 0;
+                    return <div key={metric.label} className="rounded-xl bg-slate-50 p-4">
+                      <p className="text-xs font-medium text-slate-500">{metric.label}</p>
+                      <p className="mt-2 text-2xl font-bold tabular-nums text-[#173b68]">{metric.current.toLocaleString()}</p>
+                      <p className="mt-1 text-xs text-slate-500">Previous: {metric.previous.toLocaleString()}</p>
+                      <p className={`mt-2 text-sm font-semibold ${isUp ? "text-emerald-700" : isDown ? "text-rose-700" : "text-slate-600"}`}>
+                        {formatChange(metric.previous, metric.current)} · {difference > 0 ? "+" : ""}{difference.toLocaleString()} {difference === 1 || difference === -1 ? "item" : "items"}
+                      </p>
+                    </div>;
+                  })}
+                </div>
+                <p className="mt-3 text-xs leading-5 text-slate-500">An increase in lost reports is not necessarily positive. These figures show activity changes, not performance ratings.</p>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-slate-500">Select a date range containing at least two months to compare monthly activity.</p>
+            )}
+          </article>
           <article className="mt-6 rounded-2xl border border-slate-200 p-5">
             <h3 className="font-semibold text-slate-800">Monthly recovery trends</h3>
             <p className="mt-1 text-xs text-slate-500">Lost and found reports are grouped by item date; completed handovers are grouped by completion date. With no date filters, the chart shows the latest six months.</p>
