@@ -48,14 +48,30 @@ function App() {
   const [adminAnalyticsOpen, setAdminAnalyticsOpen] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
+    let active = true;
+
+    // Restore an existing Supabase session when the page loads or returns from OAuth.
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active || error) return;
+      const currentUser = data.session?.user ?? null;
+      setUser(currentUser);
+      setDashboardOpen(Boolean(currentUser));
+    });
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      setUser(session?.user ?? null);
-      if (event === "SIGNED_IN") {
+      const currentUser = session?.user ?? null;
+      setUser(currentUser);
+
+      if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
         setAuthOpen(false);
         setPasswordRecovery(false);
-        setDashboardOpen(true);
+        setDashboardOpen(Boolean(currentUser));
       }
+
+      if (event === "SIGNED_OUT") {
+        setDashboardOpen(false);
+      }
+
       if (event === "PASSWORD_RECOVERY") {
         setPasswordRecovery(true);
         setAuthMode("login");
@@ -63,7 +79,11 @@ function App() {
         setDashboardOpen(false);
       }
     });
-    return () => subscription.unsubscribe();
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   function openAuth(mode: "login" | "signup") {
