@@ -12,6 +12,19 @@ export default function AuthForm({ onSuccess, initialMode = "signup", recoveryMo
   const [message, setMessage] = useState("");
   const [isRecovery, setIsRecovery] = useState(recoveryMode);
 
+  async function handleGoogleSignIn() {
+    setBusy(true);
+    setMessage("");
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin },
+    });
+    if (error) {
+      setMessage(error.message);
+      setBusy(false);
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -72,6 +85,25 @@ export default function AuthForm({ onSuccess, initialMode = "signup", recoveryMo
             : "Sign in to manage your lost and found reports."}
         </p>
       </div>
+
+      {!isRecovery && mode !== "forgot" && (
+        <button
+          type="button"
+          onClick={() => void handleGoogleSignIn()}
+          disabled={busy}
+          className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+        >
+          <span aria-hidden="true" className="text-base font-bold">G</span>
+          {busy ? "Connecting…" : "Continue with Google"}
+        </button>
+      )}
+      {!isRecovery && mode !== "forgot" && (
+        <div className="my-4 flex items-center gap-3 text-xs text-slate-400">
+          <span className="h-px flex-1 bg-slate-200" />
+          OR CONTINUE WITH EMAIL
+          <span className="h-px flex-1 bg-slate-200" />
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {mode === "signup" && (
