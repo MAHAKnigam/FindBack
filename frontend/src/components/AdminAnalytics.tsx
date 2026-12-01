@@ -165,12 +165,20 @@ export default function AdminAnalytics() {
             </article>
             <article className="rounded-2xl border border-slate-200 p-5">
               <h3 className="font-semibold text-slate-800">Confirmed handovers</h3>
-              <p className="mt-1 text-xs text-slate-500">Compared with all lost reports</p>
-              <p className="mt-4 text-3xl font-bold tabular-nums text-[#173b68]">{handoverRate.toFixed(1)}%</p>
-              <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
-                <div className="h-full rounded-full bg-[#4d9b82]" style={{ width: `${handoverRate}%` }} />
-              </div>
-              <p className="mt-3 text-xs leading-5 text-slate-500">{data.completed_handovers} confirmed handovers against {data.lost_reports} lost reports. This is an indicative ratio, not a unique-item recovery rate.</p>
+              {fromDate || toDate ? (
+                <p className="mt-4 text-sm leading-6 text-slate-600">
+                  {data.completed_handovers.toLocaleString()} handovers confirmed across all dates. Clear the report date filters to compare this all-time total with all lost reports.
+                </p>
+              ) : (
+                <>
+                  <p className="mt-1 text-xs text-slate-500">Compared with all lost reports</p>
+                  <p className="mt-4 text-3xl font-bold tabular-nums text-[#173b68]">{handoverRate.toFixed(1)}%</p>
+                  <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-full rounded-full bg-[#4d9b82]" style={{ width: `${handoverRate}%` }} />
+                  </div>
+                  <p className="mt-3 text-xs leading-5 text-slate-500">{data.completed_handovers} confirmed handovers against {data.lost_reports} lost reports. This is an indicative ratio, not a unique-item recovery rate.</p>
+                </>
+              )}
             </article>
           </div>
         </>
