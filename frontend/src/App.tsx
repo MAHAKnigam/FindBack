@@ -31,6 +31,7 @@ const features = [
 function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [dashboardOpen, setDashboardOpen] = useState(false);
   const [lostFormOpen, setLostFormOpen] = useState(false);
@@ -48,8 +49,14 @@ function App() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
+      if (event === "PASSWORD_RECOVERY") {
+        setPasswordRecovery(true);
+        setAuthMode("login");
+        setAuthOpen(true);
+        setDashboardOpen(false);
+      }
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -104,7 +111,7 @@ function App() {
             >
               Close
             </button>
-            <AuthForm initialMode={authMode} onSuccess={() => setAuthOpen(false)} />
+            <AuthForm initialMode={authMode} recoveryMode={passwordRecovery} onSuccess={() => { setAuthOpen(false); setPasswordRecovery(false); }} />
           </div>
         </div>
       )}
