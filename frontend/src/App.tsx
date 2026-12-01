@@ -51,6 +51,11 @@ function App() {
     supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
+      if (event === "SIGNED_IN") {
+        setAuthOpen(false);
+        setPasswordRecovery(false);
+        setDashboardOpen(true);
+      }
       if (event === "PASSWORD_RECOVERY") {
         setPasswordRecovery(true);
         setAuthMode("login");
