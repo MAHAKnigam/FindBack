@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { MapPin, Search, RefreshCw, ChevronDown, ChevronUp, Map as MapIcon, List } from "lucide-react";
-import { MapContainer, Marker, TileLayer } from "react-leaflet";
+import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { supabase } from "../lib/supabase";
@@ -101,7 +101,17 @@ export default function BrowseItems() {
         <select value={kind} onChange={e => setKind(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"><option value="all">Lost & found</option><option value="lost">Lost items</option><option value="found">Found items</option></select>
       </div>
       <div className="mt-4 flex justify-end"><button onClick={() => setMapView(current => !current)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-[#315c8b]">{mapView ? <List size={16}/> : <MapIcon size={16}/>} {mapView ? "Show list" : "Show map"}</button></div>
-      {loading ? <p className="py-10 text-center text-sm text-slate-500">Loading community reports…</p> : error ? <p role="alert" className="mt-5 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p> : filtered.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">No active reports match this search yet.</p> : (
+      {loading ? <p className="py-10 text-center text-sm text-slate-500">Loading community reports…</p> : error ? <p role="alert" className="mt-5 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p> : filtered.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">No active reports match this search yet.</p> : mapView ? (
+        <div className="mt-5">
+          <div className="h-[480px] overflow-hidden rounded-2xl border border-slate-200">
+            <MapContainer center={[22.9734, 78.6569]} zoom={5} scrollWheelZoom className="h-full w-full">
+              <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+              {filtered.filter(report => report.locations?.latitude != null && report.locations?.longitude != null).map(report => <Marker key={report.id} position={[report.locations!.latitude!, report.locations!.longitude!]} icon={markerIcon}><Popup><strong>{report.title}</strong><br />{report.report_type.toUpperCase()} · {report.locations?.area_name}</Popup></Marker>)}
+            </MapContainer>
+          </div>
+          <p className="mt-2 text-xs text-slate-500">Only reports with an optional map pin appear here. Switch to list view for full report details.</p>
+        </div>
+      ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {filtered.map(report => <article key={report.id} className="rounded-2xl border border-slate-200 p-5">
             <div className="flex items-start justify-between gap-3"><div><span className={report.report_type === "lost" ? "rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold uppercase text-rose-700" : "rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold uppercase text-emerald-700"}>{report.report_type}</span><h3 className="mt-3 text-lg font-bold">{report.title}</h3></div><span className="text-xs text-slate-500">{report.categories?.name ?? "Other"}</span></div>
