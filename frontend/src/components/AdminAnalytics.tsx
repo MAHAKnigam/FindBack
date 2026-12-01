@@ -47,12 +47,18 @@ export default function AdminAnalytics() {
 
   useEffect(() => { void loadAnalytics(); }, [loadAnalytics]);
 
+  const reportTotal = data ? data.lost_reports + data.found_reports : 0;
+  const maxReports = data ? Math.max(data.lost_reports, data.found_reports, 1) : 1;
+  const handoverRate = data && data.lost_reports > 0
+    ? Math.min(100, (data.completed_handovers / data.lost_reports) * 100)
+    : 0;
+
   return (
     <section className="mx-auto mt-8 max-w-5xl rounded-3xl bg-white p-6 shadow-sm sm:p-8">
       <p className="text-sm font-bold uppercase tracking-widest text-[#4779ad]">Administrator overview</p>
       <h2 className="mt-2 text-2xl font-bold">FindBack analytics</h2>
       <p className="mt-2 text-sm leading-6 text-slate-600">
-        Live totals from the FindBack database. Only administrator accounts can retrieve these figures.
+        Live aggregate totals from the FindBack database. Only administrator accounts can retrieve these figures.
       </p>
       <button onClick={() => void loadAnalytics()} disabled={loading} className="mt-4 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-[#315c8b] disabled:opacity-50">
         {loading ? "Refreshing…" : "Refresh analytics"}
@@ -61,20 +67,47 @@ export default function AdminAnalytics() {
       {loading ? (
         <p className="py-10 text-sm text-slate-500">Loading analytics…</p>
       ) : data && !error ? (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {metrics.map((metric) => (
-            <article key={metric.key} className="rounded-2xl border border-slate-200 bg-[#fbfcfe] p-5">
-              <p className="text-sm font-medium text-slate-500">{metric.label}</p>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-[#173b68]">{data[metric.key].toLocaleString()}</p>
-              <p className="mt-2 text-xs text-slate-500">{metric.description}</p>
+        <>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {metrics.map(metric => (
+              <article key={metric.key} className="rounded-2xl border border-slate-200 bg-[#fbfcfe] p-5">
+                <p className="text-sm font-medium text-slate-500">{metric.label}</p>
+                <p className="mt-2 text-3xl font-bold tabular-nums text-[#173b68]">{data[metric.key].toLocaleString()}</p>
+                <p className="mt-2 text-xs text-slate-500">{metric.description}</p>
+              </article>
+            ))}
+          </div>
+          <div className="mt-6 grid gap-5 md:grid-cols-2">
+            <article className="rounded-2xl border border-slate-200 p-5">
+              <h3 className="font-semibold text-slate-800">Lost vs found reports</h3>
+              <p className="mt-1 text-xs text-slate-500">{reportTotal.toLocaleString()} reports in total</p>
+              <div className="mt-5 space-y-4">
+                <div>
+                  <div className="mb-1 flex justify-between text-sm"><span>Lost</span><strong>{data.lost_reports.toLocaleString()}</strong></div>
+                  <div className="h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#4779ad]" style={{ width: `${(data.lost_reports / maxReports) * 100}%` }} /></div>
+                </div>
+                <div>
+                  <div className="mb-1 flex justify-between text-sm"><span>Found</span><strong>{data.found_reports.toLocaleString()}</strong></div>
+                  <div className="h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#4d9b82]" style={{ width: `${(data.found_reports / maxReports) * 100}%` }} /></div>
+                </div>
+              </div>
             </article>
-          ))}
-        </div>
+            <article className="rounded-2xl border border-slate-200 p-5">
+              <h3 className="font-semibold text-slate-800">Confirmed handovers</h3>
+              <p className="mt-1 text-xs text-slate-500">Compared with all lost reports</p>
+              <p className="mt-4 text-3xl font-bold tabular-nums text-[#173b68]">{handoverRate.toFixed(1)}%</p>
+              <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
+                <div className="h-full rounded-full bg-[#4d9b82]" style={{ width: `${handoverRate}%` }} />
+              </div>
+              <p className="mt-3 text-xs leading-5 text-slate-500">{data.completed_handovers} confirmed handovers against {data.lost_reports} lost reports. This is an indicative ratio, not a unique-item recovery rate.</p>
+            </article>
+          </div>
+        </>
       ) : !error ? (
         <p className="mt-5 rounded-xl bg-slate-50 p-5 text-sm text-slate-600">No analytics data was returned.</p>
       ) : null}
       <p className="mt-5 text-xs leading-5 text-slate-500">
-        These are aggregate counts, not performance ratings. Lost and found totals include reports in every status.
+        Lost and found totals include reports in every status. These aggregate figures do not identify individual users.
       </p>
     </section>
   );
