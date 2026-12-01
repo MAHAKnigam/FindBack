@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
 type StatusRow = { report_type: string; report_status: string; report_count: number };
+type TrendRow = { month_start: string; lost_reports: number; found_reports: number; completed_handovers: number };
 
 type Analytics = {
   total_users: number;
@@ -24,6 +25,7 @@ const metrics: { key: keyof Analytics; label: string; description: string }[] = 
 export default function AdminAnalytics() {
   const [data, setData] = useState<Analytics | null>(null);
   const [statusRows, setStatusRows] = useState<StatusRow[]>([]);
+  const [trendRows, setTrendRows] = useState<TrendRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [fromDate, setFromDate] = useState("");
@@ -39,19 +41,27 @@ export default function AdminAnalytics() {
       return;
     }
     const params = { p_from_date: fromDate || null, p_to_date: toDate || null };
-    const [{ data: result, error: resultError }, { data: statuses, error: statusError }] = await Promise.all([
+    const [{ data: result, error: resultError }, { data: statuses, error: statusError }, { data: trends, error: trendError }] = await Promise.all([
       supabase.rpc("get_admin_analytics_filtered", params),
       supabase.rpc("get_admin_report_status_breakdown", params),
+      supabase.rpc("get_admin_monthly_recovery_trend", params),
     ]);
-    if (resultError || statusError) {
-      setError(resultError?.message || statusError?.message || "Could not load report status breakdown.");
+    if (resultError || statusError || trendError) {
+      setError(resultError?.message || statusError?.message || trendError?.message || "Could not load analytics.");
       setData(null);
       setStatusRows([]);
+      setTrendRows([]);
     } else {
       setStatusRows((statuses ?? []).map((row: any) => ({
         report_type: String(row.report_type),
         report_status: String(row.report_status),
         report_count: Number(row.report_count ?? 0),
+      })));
+      setTrendRows((trends ?? []).map((row: any) => ({
+        month_start: String(row.month_start),
+        lost_reports: Number(row.lost_reports ?? 0),
+        found_reports: Number(row.found_reports ?? 0),
+        completed_handovers: Number(row.completed_handovers ?? 0),
       })));
       const row = Array.isArray(result) ? result[0] : result;
       setData(row ? {
@@ -75,6 +85,7 @@ export default function AdminAnalytics() {
       ...metrics.map(metric => [metric.label, String(data[metric.key])]),
       ["Total reports", String(data.lost_reports + data.found_reports)],
       ...statusRows.map(row => [`${row.report_type} report status: ${row.report_status}`, String(row.report_count)]),
+      ...trendRows.flatMap(row => [[`Monthly lost reports (${row.month_start})`, String(row.lost_reports)], [`Monthly found reports (${row.month_start})`, String(row.found_reports)], [`Monthly completed handovers (${row.month_start})`, String(row.completed_handovers)]]),
       ["Indicative handover ratio (%)", data.lost_reports > 0 ? ((data.completed_handovers / data.lost_reports) * 100).toFixed(1) : "0.0"],
       ["Report date range", `${fromDate || "Any"} to ${toDate || "Any"}`],
       ["Note", "User, pending claim, moderation and completed handover counts are all-time totals."],
@@ -138,6 +149,22 @@ export default function AdminAnalytics() {
               </article>
             ))}
           </div>
+          <article className="mt-6 rounded-2xl border border-slate-200 p-5">
+            <h3 className="font-semibold text-slate-800">Monthly recovery trends</h3>
+            <p className="mt-1 text-xs text-slate-500">Lost and found reports are grouped by item date; completed handovers are grouped by completion date. With no date filters, the chart shows the latest six months.</p>
+            {trendRows.length === 0 ? <p className="mt-4 text-sm text-slate-500">No monthly data for this date range.</p> : <div className="mt-5 space-y-4">
+              {trendRows.map(row => {
+                const maximum = Math.max(row.lost_reports, row.found_reports, row.completed_handovers, 1);
+                return <div key={row.month_start} className="rounded-xl bg-slate-50 p-3">
+                  <p className="mb-3 text-sm font-semibold text-slate-700">{new Date(row.month_start + "T00:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" })}</p>
+                  {[{ label: "Lost", value: row.lost_reports, color: "#4779ad" }, { label: "Found", value: row.found_reports, color: "#4d9b82" }, { label: "Returned", value: row.completed_handovers, color: "#c18b45" }].map(series => <div key={series.label} className="mb-2 last:mb-0">
+                    <div className="mb-1 flex justify-between text-xs text-slate-600"><span>{series.label}</span><strong>{series.value.toLocaleString()}</strong></div>
+                    <div className="h-2 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full" style={{ width: `${series.value / maximum * 100}%`, backgroundColor: series.color }} /></div>
+                  </div>)}
+                </div>;
+              })}
+            </div>}
+          </article>
           <article className="mt-6 rounded-2xl border border-slate-200 p-5">
             <h3 className="font-semibold text-slate-800">Report status breakdown</h3>
             <p className="mt-1 text-xs text-slate-500">Lost and found reports grouped by their current status for the selected date range.</p>
