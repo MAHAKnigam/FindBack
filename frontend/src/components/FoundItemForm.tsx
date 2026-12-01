@@ -3,6 +3,7 @@ import { supabase } from "../lib/supabase";
 import LocationPicker, { type Coordinates } from "./LocationPicker";
 import { confirmNoDuplicateReport } from "../lib/duplicateCheck";
 import { suggestCategory } from "../lib/categorySuggestion";
+import { getListingSafetyWarnings } from "../lib/listingSafety";
 
 type Category = { id: string; name: string };
 
@@ -26,6 +27,7 @@ export default function FoundItemForm({ userId, onBack }: { userId: string; onBa
   }, []);
 
   const suggestedCategory = suggestCategory(categories, title, description);
+  const safetyWarnings = getListingSafetyWarnings(title, description);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,6 +35,8 @@ export default function FoundItemForm({ userId, onBack }: { userId: string; onBa
     setMessage("");
 
     try {
+      if (safetyWarnings.length > 0 && !window.confirm(`Safety check found possible concerns:\n\n${safetyWarnings.join("\n")}\n\nContinue with this report?`)) return;
+
       const continueWithSubmission = await confirmNoDuplicateReport({ reportType: "found", categoryId, title, area });
       if (!continueWithSubmission) {
         setMessage("Please review the similar reports before submitting.");
@@ -116,6 +120,12 @@ export default function FoundItemForm({ userId, onBack }: { userId: string; onBa
         <label className="block text-sm font-medium">Description
           <textarea required maxLength={2000} rows={4} value={description} onChange={e => setDescription(e.target.value)} className={inputClass} placeholder="Describe the item, including colour or identifying features." />
         </label>
+        {safetyWarnings.length > 0 && (
+          <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <p className="font-semibold">Please review these safety reminders:</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5">{safetyWarnings.map(warning => <li key={warning}>{warning}</li>)}</ul>
+          </div>
+        )}
         <label className="block text-sm font-medium">Date found
           <input required type="date" max={new Date().toISOString().slice(0, 10)} value={dateFound} onChange={e => setDateFound(e.target.value)} className={inputClass} />
         </label>
