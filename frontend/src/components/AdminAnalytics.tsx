@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
+type StatusRow = { report_type: string; report_status: string; report_count: number };
+
 type Analytics = {
   total_users: number;
   lost_reports: number;
@@ -21,6 +23,7 @@ const metrics: { key: keyof Analytics; label: string; description: string }[] = 
 
 export default function AdminAnalytics() {
   const [data, setData] = useState<Analytics | null>(null);
+  const [statusRows, setStatusRows] = useState<StatusRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [fromDate, setFromDate] = useState("");
@@ -35,14 +38,21 @@ export default function AdminAnalytics() {
       setLoading(false);
       return;
     }
-    const { data: result, error: resultError } = await supabase.rpc("get_admin_analytics_filtered", {
-      p_from_date: fromDate || null,
-      p_to_date: toDate || null,
-    });
-    if (resultError) {
-      setError(resultError.message);
+    const params = { p_from_date: fromDate || null, p_to_date: toDate || null };
+    const [{ data: result, error: resultError }, { data: statuses, error: statusError }] = await Promise.all([
+      supabase.rpc("get_admin_analytics_filtered", params),
+      supabase.rpc("get_admin_report_status_breakdown", params),
+    ]);
+    if (resultError || statusError) {
+      setError(resultError?.message || statusError?.message || "Could not load report status breakdown.");
       setData(null);
+      setStatusRows([]);
     } else {
+      setStatusRows((statuses ?? []).map((row: any) => ({
+        report_type: String(row.report_type),
+        report_status: String(row.report_status),
+        report_count: Number(row.report_count ?? 0),
+      })));
       const row = Array.isArray(result) ? result[0] : result;
       setData(row ? {
         total_users: Number(row.total_users ?? 0),
@@ -64,6 +74,7 @@ export default function AdminAnalytics() {
       ["Metric", "Value"],
       ...metrics.map(metric => [metric.label, String(data[metric.key])]),
       ["Total reports", String(data.lost_reports + data.found_reports)],
+      ...statusRows.map(row => [`${row.report_type} report status: ${row.report_status}`, String(row.report_count)]),
       ["Indicative handover ratio (%)", data.lost_reports > 0 ? ((data.completed_handovers / data.lost_reports) * 100).toFixed(1) : "0.0"],
       ["Report date range", `${fromDate || "Any"} to ${toDate || "Any"}`],
       ["Note", "User, pending claim, moderation and completed handover counts are all-time totals."],
@@ -83,6 +94,7 @@ export default function AdminAnalytics() {
 
   const reportTotal = data ? data.lost_reports + data.found_reports : 0;
   const maxReports = data ? Math.max(data.lost_reports, data.found_reports, 1) : 1;
+  const maxStatusCount = Math.max(...statusRows.map(row => row.report_count), 1);
   const handoverRate = data && data.lost_reports > 0
     ? Math.min(100, (data.completed_handovers / data.lost_reports) * 100)
     : 0;
@@ -126,6 +138,16 @@ export default function AdminAnalytics() {
               </article>
             ))}
           </div>
+          <article className="mt-6 rounded-2xl border border-slate-200 p-5">
+            <h3 className="font-semibold text-slate-800">Report status breakdown</h3>
+            <p className="mt-1 text-xs text-slate-500">Lost and found reports grouped by their current status for the selected date range.</p>
+            {statusRows.length === 0 ? <p className="mt-4 text-sm text-slate-500">No reports found for this date range.</p> : <div className="mt-5 space-y-4">
+              {statusRows.map(row => <div key={row.report_type + row.report_status}>
+                <div className="mb-1 flex flex-wrap justify-between gap-2 text-sm"><span className="capitalize">{row.report_type} · {row.report_status.replace(/_/g, " ")}</span><strong>{row.report_count.toLocaleString()}</strong></div>
+                <div className="h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#4779ad]" style={{ width: (row.report_count / maxStatusCount * 100) + "%" }} /></div>
+              </div>)}
+            </div>}
+          </article>
           <div className="mt-6 grid gap-5 md:grid-cols-2">
             <article className="rounded-2xl border border-slate-200 p-5">
               <h3 className="font-semibold text-slate-800">Lost vs found reports</h3>
@@ -156,7 +178,7 @@ export default function AdminAnalytics() {
         <p className="mt-5 rounded-xl bg-slate-50 p-5 text-sm text-slate-600">No analytics data was returned.</p>
       ) : null}
       <p className="mt-5 text-xs leading-5 text-slate-500">
-        Lost and found totals include reports in every status within the selected report-date range. These aggregate figures do not identify individual users.
+        Report status counts show current statuses for reports whose lost/found date falls in the selected range. A completed handover is tracked separately from report status.
       </p>
     </section>
   );
