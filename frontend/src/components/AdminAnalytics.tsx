@@ -86,6 +86,11 @@ export default function AdminAnalytics() {
       ["Total reports", String(data.lost_reports + data.found_reports)],
       ...statusRows.map(row => [`${row.report_type} report status: ${row.report_status}`, String(row.report_count)]),
       ...trendRows.flatMap(row => [[`Monthly lost reports (${row.month_start})`, String(row.lost_reports)], [`Monthly found reports (${row.month_start})`, String(row.found_reports)], [`Monthly completed handovers (${row.month_start})`, String(row.completed_handovers)]]),
+      ...(previousMonth && latestMonth ? comparisonMetrics.flatMap(metric => [
+        [`Month comparison: ${metric.label} previous`, String(metric.previous)],
+        [`Month comparison: ${metric.label} latest`, String(metric.current)],
+        [`Month comparison: ${metric.label} change`, formatChange(metric.previous, metric.current)],
+      ]) : []),
       ["Indicative handover ratio (%)", data.lost_reports > 0 ? ((data.completed_handovers / data.lost_reports) * 100).toFixed(1) : "0.0"],
       ["Report date range", `${fromDate || "Any"} to ${toDate || "Any"}`],
       ["Note", "User, pending claim, moderation and completed handover counts are all-time totals."],
