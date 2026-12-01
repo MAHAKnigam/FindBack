@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
+import LocationPicker, { type Coordinates } from "./LocationPicker";
 
 type Category = { id: string; name: string };
 
@@ -10,6 +11,7 @@ export default function LostItemForm({ userId, onBack }: { userId: string; onBac
   const [description, setDescription] = useState("");
   const [dateLost, setDateLost] = useState("");
   const [area, setArea] = useState("");
+  const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [photo, setPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -29,7 +31,7 @@ export default function LostItemForm({ userId, onBack }: { userId: string; onBac
     try {
       const { data: location, error: locationError } = await supabase
         .from("locations")
-        .insert({ area_name: area.trim() })
+        .insert({ area_name: area.trim(), latitude: coordinates?.latitude ?? null, longitude: coordinates?.longitude ?? null })
         .select("id")
         .single();
       if (locationError) throw locationError;
@@ -69,6 +71,7 @@ export default function LostItemForm({ userId, onBack }: { userId: string; onBac
       setDescription("");
       setDateLost("");
       setArea("");
+      setCoordinates(null);
       setPhoto(null);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not submit the report. Please try again.");
@@ -104,6 +107,7 @@ export default function LostItemForm({ userId, onBack }: { userId: string; onBac
         <label className="block text-sm font-medium">Approximate area
           <input required maxLength={120} value={area} onChange={e => setArea(e.target.value)} className={inputClass} placeholder="e.g. Near railway station, Indore" />
         </label>
+        <LocationPicker value={coordinates} onChange={setCoordinates} />
         <label className="block text-sm font-medium">Item photo (optional)
           <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setPhoto(e.target.files?.[0] ?? null)} className={inputClass} />
           <span className="mt-1 block text-xs text-slate-500">JPEG, PNG or WebP. Please avoid photos showing personal documents or sensitive details.</span>
