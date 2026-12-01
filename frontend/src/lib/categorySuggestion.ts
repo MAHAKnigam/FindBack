@@ -1,5 +1,3 @@
-import type { Category } from "./types";
-
 const keywordGroups: Record<string, string[]> = {
   "Electronics": ["phone", "mobile", "laptop", "tablet", "camera", "headphone", "earbuds", "charger", "watch", "usb", "computer"],
   "Bags & Luggage": ["bag", "backpack", "purse", "wallet", "suitcase", "luggage", "handbag"],
