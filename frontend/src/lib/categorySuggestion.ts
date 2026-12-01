@@ -5,7 +5,7 @@ const keywordGroups: Record<string, string[]> = {
   "Clothing": ["shirt", "t-shirt", "jacket", "coat", "dress", "trouser", "jeans", "shoe", "cap", "scarf"],
   "Jewellery & Accessories": ["ring", "chain", "necklace", "bracelet", "earring", "jewellery", "jewelry", "sunglasses"],
   "Keys": ["key", "keys", "keychain"],
-  "Books & Stationery": ["book", "notebook", "pen", "pencil", "bag", "diary", "textbook"],
+  "Books & Stationery": ["book", "notebook", "pen", "pencil", "diary", "textbook"],
   "Vehicles": ["bicycle", "bike", "scooter", "motorcycle", "car", "vehicle", "helmet"],
   "Pets": ["dog", "cat", "puppy", "kitten", "pet", "bird"],
 };
