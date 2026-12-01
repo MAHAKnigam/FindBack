@@ -88,7 +88,7 @@ export default function AuthForm({ onSuccess, initialMode = "signup", recoveryMo
           </label>
         )}
 
-        <label className="block text-sm font-medium text-slate-700">
+        {!isRecovery && <label className="block text-sm font-medium text-slate-700">
           Email address
           <input
             required
@@ -99,7 +99,7 @@ export default function AuthForm({ onSuccess, initialMode = "signup", recoveryMo
             className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-[#4779ad] focus:ring-2 focus:ring-blue-100"
             placeholder="you@example.com"
           />
-        </label>
+        </label>}
 
         {mode !== "forgot" && <label className="block text-sm font-medium text-slate-700">
           {isRecovery ? "New password" : "Password"}
@@ -113,7 +113,7 @@ export default function AuthForm({ onSuccess, initialMode = "signup", recoveryMo
             className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-[#4779ad] focus:ring-2 focus:ring-blue-100"
             placeholder="At least 8 characters"
           />
-        </label>
+        </label>}
 
         <button
           type="submit"
