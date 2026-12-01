@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 
-type AuthMode = "login" | "signup";
+type AuthMode = "login" | "signup" | "forgot";
 
-export default function AuthForm({ onSuccess, initialMode = "signup" }: { onSuccess: () => void; initialMode?: AuthMode }) {
-  const [mode, setMode] = useState<AuthMode>(initialMode);
+export default function AuthForm({ onSuccess, initialMode = "signup", recoveryMode = false }: { onSuccess: () => void; initialMode?: "login" | "signup"; recoveryMode?: boolean }) {
+  const [mode, setMode] = useState<AuthMode>(recoveryMode ? "forgot" : initialMode);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [isRecovery, setIsRecovery] = useState(recoveryMode);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -17,7 +18,20 @@ export default function AuthForm({ onSuccess, initialMode = "signup" }: { onSucc
     setMessage("");
 
     try {
-      if (mode === "signup") {
+      if (isRecovery) {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+        setMessage("Your password has been updated. You can now sign in with your new password.");
+        setIsRecovery(false);
+        setMode("login");
+        setPassword("");
+      } else if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin,
+        });
+        if (error) throw error;
+        setMessage("If an account exists for this email, a password reset link has been sent. Check your inbox.");
+      } else if (mode === "signup") {
         const { error } = await supabase.auth.signUp({
           email,
           password,
@@ -49,11 +63,12 @@ export default function AuthForm({ onSuccess, initialMode = "signup" }: { onSucc
       <div className="mb-6 text-center">
         <p className="text-sm font-bold uppercase tracking-[.16em] text-[#4779ad]">Welcome to FindBack</p>
         <h1 className="mt-2 text-2xl font-bold text-[#17243b]">
-          {mode === "signup" ? "Create your account" : "Welcome back"}
+          {isRecovery ? "Choose a new password" : mode === "signup" ? "Create your account" : mode === "forgot" ? "Reset your password" : "Welcome back"}
         </h1>
         <p className="mt-2 text-sm leading-6 text-slate-500">
-          {mode === "signup"
+          {isRecovery ? "Enter a new password for your FindBack account." : mode === "signup"
             ? "Join the community and help reunite people with their belongings."
+            : mode === "forgot" ? "Enter your account email and we will send a password reset link."
             : "Sign in to manage your lost and found reports."}
         </p>
       </div>
@@ -86,8 +101,8 @@ export default function AuthForm({ onSuccess, initialMode = "signup" }: { onSucc
           />
         </label>
 
-        <label className="block text-sm font-medium text-slate-700">
-          Password
+        {mode !== "forgot" && <label className="block text-sm font-medium text-slate-700">
+          {isRecovery ? "New password" : "Password"}
           <input
             required
             type="password"
@@ -105,7 +120,7 @@ export default function AuthForm({ onSuccess, initialMode = "signup" }: { onSucc
           disabled={busy}
           className="w-full rounded-xl bg-[#173b68] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#102d52] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
+          {busy ? "Please wait…" : isRecovery ? "Update password" : mode === "signup" ? "Create account" : mode === "forgot" ? "Send reset link" : "Sign in"}
         </button>
       </form>
 
@@ -115,17 +130,25 @@ export default function AuthForm({ onSuccess, initialMode = "signup" }: { onSucc
         </p>
       )}
 
+      {mode === "login" && !isRecovery && (
+        <p className="mt-4 text-center text-sm">
+          <button type="button" onClick={() => { setMode("forgot"); setMessage(""); }} className="font-semibold text-[#315c8b] hover:underline">
+            Forgot password?
+          </button>
+        </p>
+      )}
       <p className="mt-6 text-center text-sm text-slate-500">
-        {mode === "signup" ? "Already have an account?" : "New to FindBack?"}{" "}
+        {mode === "signup" ? "Already have an account?" : mode === "forgot" || isRecovery ? "Remembered your password?" : "New to FindBack?"}{" "}
         <button
           type="button"
           onClick={() => {
-            setMode(mode === "signup" ? "login" : "signup");
+            setMode(mode === "signup" || mode === "forgot" ? "login" : "signup");
+            setIsRecovery(false);
             setMessage("");
           }}
           className="font-semibold text-[#315c8b] hover:underline"
         >
-          {mode === "signup" ? "Sign in" : "Create an account"}
+          {mode === "signup" || mode === "forgot" || isRecovery ? "Sign in" : "Create an account"}
         </button>
       </p>
     </section>
