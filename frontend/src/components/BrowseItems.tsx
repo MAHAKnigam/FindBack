@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { MapPin, Search, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
+import { MapPin, Search, RefreshCw, ChevronDown, ChevronUp, Map as MapIcon, List } from "lucide-react";
+import { MapContainer, Marker, TileLayer } from "react-leaflet";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import { supabase } from "../lib/supabase";
 
 type Report = {
@@ -9,7 +12,7 @@ type Report = {
   report_type: "lost" | "found";
   date_lost_found: string;
   categories: { name: string } | null;
-  locations: { area_name: string } | null;
+  locations: { area_name: string; latitude: number | null; longitude: number | null } | null;
 };
 
 export default function BrowseItems() {
@@ -21,13 +24,14 @@ export default function BrowseItems() {
   const [expandedId, setExpandedId] = useState("");
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [photoLoadingId, setPhotoLoadingId] = useState("");
+  const [mapView, setMapView] = useState(false);
 
   async function loadReports() {
     setLoading(true);
     setError("");
     const { data, error: fetchError } = await supabase
       .from("item_reports")
-      .select("id,title,description,report_type,date_lost_found,categories(name),locations(area_name)")
+      .select("id,title,description,report_type,date_lost_found,categories(name),locations(area_name,latitude,longitude)")
       .eq("status", "active")
       .order("date_lost_found", { ascending: false })
       .limit(100);
@@ -78,6 +82,8 @@ export default function BrowseItems() {
     setPhotoLoadingId("");
   }
 
+  const markerIcon = L.icon({ iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png", iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png", shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png", iconSize: [25, 41], iconAnchor: [12, 41] });
+
   const filtered = useMemo(() => reports.filter((report) => {
     const matchesKind = kind === "all" || report.report_type === kind;
     const haystack = [report.title, report.description, report.categories?.name, report.locations?.area_name].join(" ").toLowerCase();
@@ -94,6 +100,7 @@ export default function BrowseItems() {
         <label className="relative block"><Search size={17} className="absolute left-3 top-3.5 text-slate-400"/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search items, areas or keywords" className="w-full rounded-xl border border-slate-200 py-3 pl-10 pr-4 text-sm outline-none focus:border-[#4779ad]"/></label>
         <select value={kind} onChange={e => setKind(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"><option value="all">Lost & found</option><option value="lost">Lost items</option><option value="found">Found items</option></select>
       </div>
+      <div className="mt-4 flex justify-end"><button onClick={() => setMapView(current => !current)} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-[#315c8b]">{mapView ? <List size={16}/> : <MapIcon size={16}/>} {mapView ? "Show list" : "Show map"}</button></div>
       {loading ? <p className="py-10 text-center text-sm text-slate-500">Loading community reports…</p> : error ? <p role="alert" className="mt-5 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p> : filtered.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">No active reports match this search yet.</p> : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {filtered.map(report => <article key={report.id} className="rounded-2xl border border-slate-200 p-5">
@@ -101,7 +108,8 @@ export default function BrowseItems() {
             <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{report.description}</p>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500"><span className="inline-flex items-center gap-1"><MapPin size={13}/>{report.locations?.area_name ?? "Area not specified"}</span><span>{new Date(report.date_lost_found + "T00:00:00").toLocaleDateString()}</span></div>
             <button onClick={() => void toggleDetails(report.id)} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#315c8b]">{expandedId === report.id ? "Hide details" : "View details"}{expandedId === report.id ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}</button>
-            <button onClick={() => void reportListing(report.id)} className="mt-4 ml-4 text-sm font-semibold text-rose-700">Report listing</button>\n            {expandedId === report.id && <div className="mt-3 border-t border-slate-100 pt-3">
+            <button onClick={() => void reportListing(report.id)} className="mt-4 ml-4 text-sm font-semibold text-rose-700">Report listing</button>
+            {expandedId === report.id && <div className="mt-3 border-t border-slate-100 pt-3">
               <p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{report.description}</p>
               {photoLoadingId === report.id && <p className="mt-3 text-xs text-slate-500">Loading item photo…</p>}
               {photoUrls[report.id] && <img src={photoUrls[report.id]} alt={report.title} className="mt-3 max-h-64 w-full rounded-xl object-contain bg-slate-50"/>}
