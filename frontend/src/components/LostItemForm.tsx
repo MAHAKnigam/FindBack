@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import LocationPicker, { type Coordinates } from "./LocationPicker";
 import { confirmNoDuplicateReport } from "../lib/duplicateCheck";
+import { suggestCategory } from "../lib/categorySuggestion";
 
 type Category = { id: string; name: string };
 
@@ -23,6 +24,8 @@ export default function LostItemForm({ userId, onBack }: { userId: string; onBac
       else setCategories((data ?? []) as Category[]);
     });
   }, []);
+
+  const suggestedCategory = suggestCategory(categories, title, description);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -104,6 +107,11 @@ export default function LostItemForm({ userId, onBack }: { userId: string; onBac
             <option value="">Choose a category</option>
             {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
           </select>
+          {suggestedCategory && suggestedCategory.id !== categoryId && (
+            <span className="mt-2 block text-xs text-slate-600">
+              Suggested category: <button type="button" onClick={() => setCategoryId(suggestedCategory.id)} className="font-semibold text-[#315c8b] underline">{suggestedCategory.name} — use suggestion</button>
+            </span>
+          )}
         </label>
         <label className="block text-sm font-medium">Description
           <textarea required maxLength={2000} rows={4} value={description} onChange={e => setDescription(e.target.value)} className={inputClass} placeholder="Describe the item, including colour or identifying features." />
