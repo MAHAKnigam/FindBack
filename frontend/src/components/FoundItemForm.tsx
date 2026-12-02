@@ -73,20 +73,34 @@ export default function FoundItemForm({ userId, onBack }: { userId: string; onBa
         .single();
       if (reportError) throw reportError;
 
+      let photoWarning = "";
       if (photo) {
         const safeName = photo.name.replace(/[^a-zA-Z0-9._-]/g, "-");
         const imagePath = userId + "/" + report.id + "/" + Date.now() + "-" + safeName;
-        const { error: uploadError } = await supabase.storage.from("item-images").upload(imagePath, photo);
-        if (uploadError) throw uploadError;
-        const { error: imageError } = await supabase.from("report_images").insert({
-          report_id: report.id,
-          image_path: imagePath,
-          is_primary: true,
-        });
-        if (imageError) throw imageError;
+
+        try {
+          const { error: uploadError } = await supabase.storage.from("item-images").upload(imagePath, photo);
+          if (uploadError) throw uploadError;
+
+          const { error: imageError } = await supabase.from("report_images").insert({
+            report_id: report.id,
+            image_path: imagePath,
+            is_primary: true,
+          });
+          if (imageError) throw imageError;
+        } catch {
+          // The report is already saved. A photo failure must not turn it into a failed submission.
+          // Best-effort removal prevents an uploaded file being left without a report_images row.
+          try {
+            await supabase.storage.from("item-images").remove([imagePath]);
+          } catch {
+            // Keep the report successful even if storage cleanup is temporarily unavailable.
+          }
+          photoWarning = " Your report was saved, but the photo could not be uploaded or attached. You can add it later.";
+        }
       }
 
-      setMessage("Your found-item report has been submitted successfully.");
+      setMessage("Your found-item report has been submitted successfully." + photoWarning);
       setTitle("");
       setCategoryId("");
       setDescription("");
@@ -94,6 +108,7 @@ export default function FoundItemForm({ userId, onBack }: { userId: string; onBa
       setArea("");
       setCoordinates(null);
       setPhoto(null);
+      setPhotoError("");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not submit the report. Please try again.");
     } finally {
