@@ -70,14 +70,17 @@ export default function BrowseItems() {
     setExpandedId(reportId);
     if (photoUrls[reportId]) return;
     setPhotoLoadingId(reportId);
-    const { data } = await supabase.from("report_images")
+    const { data, error: imageQueryError } = await supabase.from("report_images")
       .select("image_path")
       .eq("report_id", reportId)
       .eq("is_primary", true)
       .maybeSingle();
-    if (data?.image_path) {
-      const { data: signed } = await supabase.storage.from("item-images").createSignedUrl(data.image_path, 3600);
-      if (signed?.signedUrl) setPhotoUrls(current => ({ ...current, [reportId]: signed.signedUrl }));
+    if (imageQueryError) {
+      setError("Could not load this item's photo. Please try again.");
+    } else if (data?.image_path) {
+      const { data: signed, error: signedUrlError } = await supabase.storage.from("item-images").createSignedUrl(data.image_path, 900);
+      if (signedUrlError) setError("This item photo is currently unavailable.");
+      else if (signed?.signedUrl) setPhotoUrls(current => ({ ...current, [reportId]: signed.signedUrl }));
     }
     setPhotoLoadingId("");
   }
