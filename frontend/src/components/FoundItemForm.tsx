@@ -4,6 +4,7 @@ import LocationPicker, { type Coordinates } from "./LocationPicker";
 import { confirmNoDuplicateReport } from "../lib/duplicateCheck";
 import { suggestCategory } from "../lib/categorySuggestion";
 import { getListingSafetyWarnings } from "../lib/listingSafety";
+import { validateItemImage } from "../lib/imageUpload";
 
 type Category = { id: string; name: string };
 
@@ -16,6 +17,7 @@ export default function FoundItemForm({ userId, onBack }: { userId: string; onBa
   const [area, setArea] = useState("");
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [photo, setPhoto] = useState<File | null>(null);
+  const [photoError, setPhotoError] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -35,6 +37,11 @@ export default function FoundItemForm({ userId, onBack }: { userId: string; onBa
     setMessage("");
 
     try {
+      const imageValidationError = validateItemImage(photo);
+      if (imageValidationError) {
+        setMessage(imageValidationError);
+        return;
+      }
       if (safetyWarnings.length > 0 && !window.confirm(`Safety check found possible concerns:\n\n${safetyWarnings.join("\n")}\n\nContinue with this report?`)) return;
 
       const continueWithSubmission = await confirmNoDuplicateReport({ reportType: "found", categoryId, title, area });
@@ -134,8 +141,15 @@ export default function FoundItemForm({ userId, onBack }: { userId: string; onBa
         </label>
         <LocationPicker value={coordinates} onChange={setCoordinates} />
         <label className="block text-sm font-medium">Item photo (optional)
-          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setPhoto(e.target.files?.[0] ?? null)} className={inputClass} />
-          <span className="mt-1 block text-xs text-slate-500">JPEG, PNG or WebP. Please avoid photos showing personal documents or sensitive details.</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => {
+            const selected = e.target.files?.[0] ?? null;
+            const validationError = validateItemImage(selected);
+            setPhotoError(validationError ?? "");
+            setPhoto(validationError ? null : selected);
+            if (validationError) e.target.value = "";
+          }} className={inputClass} />
+          {photoError && <span role="alert" className="mt-1 block text-xs text-rose-700">{photoError}</span>}
+          <span className="mt-1 block text-xs text-slate-500">JPEG, PNG or WebP, maximum 5 MB. Please avoid photos showing personal documents or sensitive details.</span>
         </label>
         <button disabled={busy || categories.length === 0} className="w-full rounded-xl bg-[#173b68] px-5 py-3.5 text-sm font-semibold text-white disabled:opacity-60">
           {busy ? "Submitting…" : "Submit found-item report"}
