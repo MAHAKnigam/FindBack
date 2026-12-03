@@ -50,40 +50,33 @@ export default function LostItemForm({ userId, onBack }: { userId: string; onBac
         return;
       }
 
-      const { data: location, error: locationError } = await supabase
-        .from("locations")
-        .insert({ area_name: area.trim(), latitude: coordinates?.latitude ?? null, longitude: coordinates?.longitude ?? null })
-        .select("id")
-        .single();
-      if (locationError) throw locationError;
-
-      const { data: report, error: reportError } = await supabase
-        .from("item_reports")
-        .insert({
-          user_id: userId,
-          category_id: categoryId,
-          location_id: location.id,
-          report_type: "lost",
-          title: title.trim(),
-          description: description.trim(),
-          date_lost_found: dateLost,
-          status: "active",
-        })
-        .select("id")
-        .single();
+      const { data: reportId, error: reportError } = await supabase.rpc(
+        "create_item_report_with_location_v1",
+        {
+          p_area_name: area.trim(),
+          p_latitude: coordinates?.latitude ?? null,
+          p_longitude: coordinates?.longitude ?? null,
+          p_category_id: categoryId,
+          p_report_type: "lost",
+          p_title: title.trim(),
+          p_description: description.trim(),
+          p_date_lost_found: dateLost,
+        }
+      );
       if (reportError) throw reportError;
+      if (!reportId) throw new Error("The report was not created. Please try again.");
 
       let photoWarning = "";
       if (photo) {
         const safeName = photo.name.replace(/[^a-zA-Z0-9._-]/g, "-");
-        const imagePath = userId + "/" + report.id + "/" + Date.now() + "-" + safeName;
+        const imagePath = userId + "/" + reportId + "/" + Date.now() + "-" + safeName;
 
         try {
           const { error: uploadError } = await supabase.storage.from("item-images").upload(imagePath, photo);
           if (uploadError) throw uploadError;
 
           const { error: imageError } = await supabase.from("report_images").insert({
-            report_id: report.id,
+            report_id: reportId,
             image_path: imagePath,
             is_primary: true,
           });
