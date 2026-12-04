@@ -173,9 +173,9 @@ function App() {
         </a>
         <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
           <a className="transition hover:text-[#173b68]" href="#how-it-works">How it works</a>
-          <a className="transition hover:text-[#173b68]" href="#all-features">All features</a>
         </nav>
         <div className="flex items-center gap-3">
+          <a href="#all-features" className="rounded-full px-3 py-2 text-sm font-semibold text-[#315c8b] transition hover:bg-blue-50 hover:text-[#173b68]">All features</a>
           {user ? (
             <>
               <button onClick={() => setDashboardOpen(true)} className="rounded-full px-4 py-2 text-sm font-semibold text-[#173b68]">Dashboard</button>
