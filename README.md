@@ -117,7 +117,11 @@ Manual checks have covered:
 - Image visibility and ownership restrictions.
 - Cross-account privacy checks.
 
-## Live preview
+## Live website
+
+[Open the FindBack live website](https://findback-app-sigma.vercel.app/)
+
+## Preview deployment
 
 [Open the FindBack preview](https://findback-8h03ka876-mahaknigams-projects.vercel.app/)
 
