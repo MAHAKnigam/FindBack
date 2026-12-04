@@ -23,9 +23,15 @@ const steps = [
 ];
 
 const features = [
-  { icon: Search, title: "Smart item discovery", description: "Search by category, keywords, date and area to narrow down relevant reports." },
-  { icon: ShieldCheck, title: "Privacy-conscious claims", description: "Keep sensitive ownership clues and contact details private during verification." },
-  { icon: MapPin, title: "Location-aware matching", description: "Use approximate areas to help surface reports that may be connected." },
+  { icon: PackageSearch, title: "Lost & found reports", description: "Create detailed reports for belongings you've lost or items you've found." },
+  { icon: Search, title: "Rule-based matching", description: "Discover possible matches using item details, category, date and location." },
+  { icon: MapPin, title: "Approximate locations", description: "Use area-based locations to connect relevant reports while respecting privacy." },
+  { icon: ShieldCheck, title: "Private ownership claims", description: "Share verification details privately and review claims before returning an item." },
+  { icon: HeartHandshake, title: "Private messaging", description: "Coordinate with the other person through conversations linked to approved claims." },
+  { icon: Clock3, title: "Notifications", description: "Keep up with updates to reports, claims and conversations." },
+  { icon: HeartHandshake, title: "Safe handover", description: "Confirm a successful return with a two-sided handover process." },
+  { icon: ShieldCheck, title: "Admin moderation", description: "Dedicated tools help administrators review reports and manage the community." },
+  { icon: PackageSearch, title: "Personal report dashboard", description: "Track your reports, possible matches, claims and handover activity in one place." },
 ];
 
 function App() {
@@ -144,7 +150,7 @@ function App() {
   }
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#f7f9fc] text-[#17243b]">
+    <main className="min-h-screen overflow-hidden bg-gradient-to-b from-[#f3f8ff] via-[#f8fbff] to-white text-[#17243b]">
       {authOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
           <div className="relative my-auto w-full max-w-md">
@@ -167,7 +173,7 @@ function App() {
         </a>
         <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
           <a className="transition hover:text-[#173b68]" href="#how-it-works">How it works</a>
-          <a className="transition hover:text-[#173b68]" href="#features">Why FindBack</a>
+          <a className="transition hover:text-[#173b68]" href="#all-features">All features</a>
         </nav>
         <div className="flex items-center gap-3">
           {user ? (
@@ -198,6 +204,7 @@ function App() {
           <div className="mt-9 flex flex-wrap gap-3">
             <button onClick={() => user ? setDashboardOpen(true) : openAuth("signup")} className="rounded-full bg-[#173b68] px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-950/10 transition hover:-translate-y-0.5 hover:bg-[#102d52]">I lost something <ArrowRight className="ml-2 inline" size={16} /></button>
             <button onClick={() => user ? setDashboardOpen(true) : openAuth("signup")} className="rounded-full border border-slate-200 bg-white px-6 py-3.5 text-sm font-semibold text-[#173b68] transition hover:border-blue-200 hover:bg-blue-50">I found something</button>
+            <a href="#all-features" className="inline-flex items-center rounded-full border border-[#d7e4f2] bg-white/80 px-6 py-3.5 text-sm font-semibold text-[#315c8b] shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50">Explore all features <ArrowRight className="ml-2" size={16} /></a>
           </div>
           <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-500">
             <span className="inline-flex items-center gap-2"><ShieldCheck size={17} className="text-emerald-600" /> Privacy-minded</span>
@@ -244,10 +251,10 @@ function App() {
         </div>
       </section>
 
-      <section id="features" className="mx-auto max-w-7xl px-6 py-20 lg:px-10">
-        <div className="max-w-2xl"><p className="text-sm font-bold uppercase tracking-[.18em] text-[#4779ad]">Built around trust</p><h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">More than a listing board.</h2></div>
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
-          {features.map(({ icon: Icon, title, description }) => <article key={title} className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-[#315c8b]"><Icon size={22} /></span><h3 className="mt-5 text-lg font-bold">{title}</h3><p className="mt-2 leading-7 text-slate-600">{description}</p></article>)}
+      <section id="all-features" className="mx-auto max-w-7xl scroll-mt-8 px-6 py-20 lg:px-10">
+        <div className="mx-auto max-w-2xl text-center"><p className="text-sm font-bold uppercase tracking-[.18em] text-[#4779ad]">Everything in one place</p><h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Explore all FindBack features.</h2><p className="mt-4 leading-7 text-slate-600">From the first report to a safe handover, FindBack brings the tools together to make reunions easier.</p></div>
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {features.map(({ icon: Icon, title, description }) => <article key={title} className="rounded-3xl border border-slate-100 bg-white/90 p-7 shadow-[0_12px_36px_-28px_rgba(23,59,104,0.35)] transition duration-200 hover:-translate-y-1 hover:border-blue-100 hover:shadow-lg"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-[#315c8b]"><Icon size={22} /></span><h3 className="mt-5 text-lg font-bold">{title}</h3><p className="mt-2 leading-7 text-slate-600">{description}</p></article>)}
         </div>
       </section>
 
