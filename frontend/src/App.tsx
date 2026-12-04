@@ -33,6 +33,7 @@ function App() {
   const [authMode, setAuthMode] = useState<"login" | "signup">("signup");
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [dashboardOpen, setDashboardOpen] = useState(false);
   const [lostFormOpen, setLostFormOpen] = useState(false);
   const [foundFormOpen, setFoundFormOpen] = useState(false);
@@ -86,6 +87,25 @@ function App() {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    setIsAdmin(false);
+
+    async function loadCurrentUserRole() {
+      if (!user) return;
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (active) setIsAdmin(!error && data?.role === "admin");
+    }
+
+    void loadCurrentUserRole();
+    return () => { active = false; };
+  }, [user?.id]);
+
   function openAuth(mode: "login" | "signup") {
     setAuthMode(mode);
     setAuthOpen(true);
@@ -113,7 +133,7 @@ function App() {
                 <button onClick={() => setLostFormOpen(true)} className="rounded-2xl border border-slate-200 p-5 text-left transition hover:border-blue-300 hover:bg-blue-50"><h3 className="font-bold">Report a lost item</h3><p className="mt-2 text-sm text-slate-600">Create a report for something you have lost.</p><span className="mt-3 inline-block text-xs font-semibold text-[#315c8b]">Create report →</span></button>
                 <button onClick={() => setFoundFormOpen(true)} className="rounded-2xl border border-slate-200 p-5 text-left transition hover:border-emerald-300 hover:bg-emerald-50"><h3 className="font-bold">Report a found item</h3><p className="mt-2 text-sm text-slate-600">Help someone recover an item you found.</p><span className="mt-3 inline-block text-xs font-semibold text-[#315c8b]">Create report →</span></button>
               </div>
-              <div className="mt-6 flex flex-wrap gap-3"><button onClick={() => setBrowseOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Browse community reports</button><button onClick={() => setMyReportsOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">My reports</button><button onClick={() => setMatchesOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Possible matches</button><button onClick={() => setClaimReviewOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Review ownership claims</button><button onClick={() => setNotificationsOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Notifications</button><button onClick={() => setHandoverOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Safe handover</button><button onClick={() => setMessagesOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Private messages</button><button onClick={() => setAdminModerationOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Admin moderation</button><button onClick={() => setAdminUsersOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">User management</button><button onClick={() => setAdminAnalyticsOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Admin analytics</button></div><button onClick={() => setDashboardOpen(false)} className="ml-4 mt-8 font-semibold text-[#315c8b]">Back to homepage</button>
+              <div className="mt-6 flex flex-wrap gap-3"><button onClick={() => setBrowseOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Browse community reports</button><button onClick={() => setMyReportsOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">My reports</button><button onClick={() => setMatchesOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Possible matches</button><button onClick={() => setClaimReviewOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Review ownership claims</button><button onClick={() => setNotificationsOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Notifications</button><button onClick={() => setHandoverOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Safe handover</button><button onClick={() => setMessagesOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Private messages</button>{isAdmin && <><button onClick={() => setAdminModerationOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Admin moderation</button><button onClick={() => setAdminUsersOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">User management</button><button onClick={() => setAdminAnalyticsOpen(true)} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-[#315c8b]">Admin analytics</button></>}</div><button onClick={() => setDashboardOpen(false)} className="ml-4 mt-8 font-semibold text-[#315c8b]">Back to homepage</button>
             </>
           ) : (
             <>{lostFormOpen && <LostItemForm userId={user.id} onBack={() => setLostFormOpen(false)} />}{foundFormOpen && <FoundItemForm userId={user.id} onBack={() => setFoundFormOpen(false)} />}{browseOpen && <><button onClick={() => setBrowseOpen(false)} className="mt-6 font-semibold text-[#315c8b]">← Back to dashboard</button><BrowseItems /></>}{myReportsOpen && <><button onClick={() => setMyReportsOpen(false)} className="mt-6 font-semibold text-[#315c8b]">← Back to dashboard</button><MyReports userId={user.id} /></>}{matchesOpen && <><button onClick={() => setMatchesOpen(false)} className="mt-6 font-semibold text-[#315c8b]">← Back to dashboard</button><MyMatches userId={user.id} /></>}{claimReviewOpen && <><button onClick={() => setClaimReviewOpen(false)} className="mt-6 font-semibold text-[#315c8b]">← Back to dashboard</button><ClaimReview /></>}{notificationsOpen && <><button onClick={() => setNotificationsOpen(false)} className="mt-6 font-semibold text-[#315c8b]">← Back to dashboard</button><Notifications userId={user.id} /></>}{handoverOpen && <><button onClick={() => setHandoverOpen(false)} className="mt-6 font-semibold text-[#315c8b]">← Back to dashboard</button><SafeHandover /></>}{messagesOpen && <><button onClick={() => setMessagesOpen(false)} className="mt-6 font-semibold text-[#315c8b]">← Back to dashboard</button><PrivateMessages userId={user.id} /></>}{adminModerationOpen && <><button onClick={() => setAdminModerationOpen(false)} className="mt-6 font-semibold text-[#315c8b]">← Back to dashboard</button><AdminModeration /></>}{adminUsersOpen && <><button onClick={() => setAdminUsersOpen(false)} className="mt-6 font-semibold text-[#315c8b]">← Back to dashboard</button><AdminUserManagement currentUserId={user.id} /></>}{adminAnalyticsOpen && <><button onClick={() => setAdminAnalyticsOpen(false)} className="mt-6 font-semibold text-[#315c8b]">← Back to dashboard</button><AdminAnalytics /></>}</>
